@@ -150,13 +150,26 @@ bool entrada_leer(Config &cfg)
     if (!pedir_mecanismo(mecanismo))
         return false;
 
+    const long limite_indice_kb = (bloque_kb * 1024L / TAM_PUNTERO) * bloque_kb;
+    const bool limita_indice = mecanismo == Mecanismo::Indexada &&
+                               limite_indice_kb < disco_kb;
+    const long limite_kb = limita_indice ? limite_indice_kb : disco_kb;
+    auto fuera_de_limite = [&](const std::string &cual) {
+        if (limita_indice)
+            return "el tamano " + cual + " no puede superar " +
+                   std::to_string(limite_kb) +
+                   " KB, que es lo maximo que cabe en un bloque indice de " +
+                   std::to_string(bloque_kb) + " KB.";
+        return "el tamano " + cual + " no puede superar el disco (" +
+               std::to_string(disco_kb) + " KB).";
+    };
+
     long min_kb = 0;
     if (!pedir_entero("Tamano minimo de archivo (KB): ", min_kb, [&](long v) {
             if (v <= 0)
                 return std::string("el tamano minimo debe ser mayor que 0 KB.");
-            if (v > disco_kb)
-                return "el tamano minimo no puede superar el disco (" +
-                       std::to_string(disco_kb) + " KB).";
+            if (v > limite_kb)
+                return fuera_de_limite("minimo");
             return std::string();
         }))
         return false;
@@ -166,9 +179,8 @@ bool entrada_leer(Config &cfg)
             if (v < min_kb)
                 return "el tamano maximo debe ser mayor o igual al minimo (" +
                        std::to_string(min_kb) + " KB).";
-            if (v > disco_kb)
-                return "el tamano maximo no puede superar el disco (" +
-                       std::to_string(disco_kb) + " KB).";
+            if (v > limite_kb)
+                return fuera_de_limite("maximo");
             return std::string();
         }))
         return false;

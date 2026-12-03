@@ -17,23 +17,52 @@ public:
         return static_cast<int>(div_techo(tam_bytes, d.tam_bloque()));
     }
 
-    ResultadoAsig crear([[maybe_unused]] Disco &d,
-                        [[maybe_unused]] Archivo &a,
-                        [[maybe_unused]] long tam_bytes) override
+    ResultadoAsig crear(Disco &d, Archivo &a, long tam_bytes) override
     {
-        return ResultadoAsig::SinEspacio;
+        const int n = bloques_necesarios(d, tam_bytes);
+        if (n <= 0)
+            return ResultadoAsig::SinEspacio;
+        if (n > max_punteros(d))
+            return ResultadoAsig::IndiceLleno;
+        if (n + 1 > d.bloques_libres())
+            return ResultadoAsig::SinEspacio;
+
+        const int indice = d.buscar_libre(0);
+        d.reservar(indice);
+        a.bloque_indice = indice;
+
+        a.bloques.clear();
+        a.bloques.reserve(static_cast<size_t>(n));
+        int cursor = indice + 1;
+        for (int i = 0; i < n; ++i) {
+            const int b = d.buscar_libre(cursor);
+            d.reservar(b);
+            a.bloques.push_back(b);
+            cursor = b + 1;
+        }
+        a.tam_bytes = tam_bytes;
+        return ResultadoAsig::Ok;
     }
 
-    void eliminar([[maybe_unused]] Disco &d,
-                  [[maybe_unused]] Archivo &a) override
+    void eliminar(Disco &d, Archivo &a) override
     {
+        for (int b : a.bloques)
+            d.liberar(b);
+        a.bloques.clear();
+        if (a.bloque_indice != -1)
+            d.liberar(a.bloque_indice);
+        a.bloque_indice = -1;
     }
 
-    Acceso acceder([[maybe_unused]] const Disco &d,
-                   [[maybe_unused]] const Archivo &a,
-                   [[maybe_unused]] long pos_logica) const override
+    Acceso acceder(const Disco &d, const Archivo &a,
+                   long pos_logica) const override
     {
-        return {};
+        if (pos_logica < 0 || pos_logica >= a.tam_bytes || a.bloques.empty())
+            return {};
+        const long i = pos_logica / d.tam_bloque();
+        return { a.bloques[static_cast<size_t>(i)],
+                 static_cast<int>(pos_logica % d.tam_bloque()),
+                 2 };
     }
 };
 }
