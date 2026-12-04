@@ -5,6 +5,8 @@
 
 namespace {
 
+const int MAX_BLOQUES_MAPA = 4096;
+
 const char *texto_motivo(MotivoFin m)
 {
     switch (m) {
@@ -59,6 +61,12 @@ void estadisticas_informe(const Disco &d, const Asignador &asig,
                   << static_cast<double>(st.total_accesos) / st.n_consultas << "\n";
     }
 
-    std::cout << "\n  Mapa final del disco (# = ocupado, . = libre):\n";
-    d.imprimir_mapa();
+    if (total <= MAX_BLOQUES_MAPA) {
+        std::cout << "\n  Mapa final del disco (# = ocupado, . = libre):\n";
+        d.imprimir_mapa();
+    } else {
+        std::cout << "\n  Mapa final omitido: el disco tiene " << total
+                  << " bloques y el mapa solo se muestra hasta "
+                  << MAX_BLOQUES_MAPA << ".\n";
+    }
 }

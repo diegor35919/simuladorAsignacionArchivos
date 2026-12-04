@@ -88,6 +88,14 @@ Ejemplo usado en el video de demostración: disco de **10 MB**, bloques de
    espacio libre es contiguo y tiende a 1 cuando está muy repartido. Solo
    bloquea la creación en el mecanismo contiguo.
 
+6. **Mapa final limitado a 4096 bloques.** El mapa dibuja un carácter por
+   bloque en filas de 64, por lo que en discos con muchos bloques generaba
+   miles de líneas que desplazaban las estadísticas fuera de la terminal.
+   Por eso solo se muestra cuando el disco tiene hasta 4096 bloques, que
+   equivalen a 64 líneas. En discos más grandes se informa que se omitió,
+   ya que la misma información queda en las estadísticas: bloques ocupados,
+   huecos libres y mayor hueco contiguo.
+
 ## Costo de acceso por mecanismo
 
 | Mecanismo | Accesos para llegar al bloque i | Por qué |
@@ -108,7 +116,7 @@ Al terminar la simulación se muestra:
 | Utilización | Bloques ocupados sobre el total de bloques |
 | Fragmentación externa | `1 - mayor_hueco / bloques_libres`, al terminar, promedio (medida cada segundo) y máxima |
 | Promedio de accesos | Total de accesos a bloques dividido por la cantidad de accesos simulados |
-| Mapa final | `#` = bloque ocupado, `.` = bloque libre |
+| Mapa final | `#` = bloque ocupado, `.` = bloque libre; se muestra en discos de hasta 4096 bloques |
 
 ## Video de demostración
 
