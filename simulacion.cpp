@@ -4,6 +4,7 @@
 #include <iomanip>
 #include <iostream>
 #include <random>
+#include <string>
 #include <thread>
 
 namespace {
@@ -16,6 +17,40 @@ void tiempo(int t)
     std::cout << "[" << std::setw(4) << t << "s] ";
 }
 
+// Junta los bloques seguidos para que se lean mejor, ej: "4-9, 15, 20-22"
+std::string texto_bloques(const std::vector<int> &bloques)
+{
+    std::string s;
+    size_t i = 0;
+    int tramos = 0;
+    while (i < bloques.size()) {
+        if (tramos == 6) {
+            s += ", ...";
+            break;
+        }
+        size_t j = i;
+        while (j + 1 < bloques.size() && bloques[j + 1] == bloques[j] + 1)
+            j++;
+        if (!s.empty())
+            s += ", ";
+        s += std::to_string(bloques[i]);
+        if (j > i)
+            s += "-" + std::to_string(bloques[j]);
+        tramos++;
+        i = j + 1;
+    }
+    return s;
+}
+
+void registrar_frag(const Disco &d, Estado &st)
+{
+    double f = d.frag_externa();
+    st.frag_acumulada += f;
+    st.n_muestras_frag++;
+    if (f > st.frag_maxima)
+        st.frag_maxima = f;
+}
+
 void agregar_archivo(const Disco &d, Estado &st, const Archivo &a)
 {
     st.archivos.push_back(a);
@@ -26,7 +61,8 @@ void agregar_archivo(const Disco &d, Estado &st, const Archivo &a)
               << " KB, " << a.bloques.size() << " bloques";
     if (a.bloque_indice != -1)
         std::cout << " + indice en bloque " << a.bloque_indice;
-    std::cout << ") | libres: " << d.bloques_libres() << "\n";
+    std::cout << ") -> " << texto_bloques(a.bloques)
+              << " | libres: " << d.bloques_libres() << "\n";
 }
 
 void eliminar_archivo(Disco &d, Asignador &asig, Estado &st, std::mt19937 &rng)
@@ -83,6 +119,33 @@ void acceder_archivo(const Disco &d, const Asignador &asig, Estado &st,
               << "\n";
 }
 
+void mostrar_frag(const Disco &d, int t)
+{
+    tiempo(t);
+    std::cout << "Fragmentacion externa: " << std::fixed
+              << std::setprecision(3) << d.frag_externa()
+              << std::defaultfloat << " (" << d.contar_huecos()
+              << " huecos, mayor hueco de " << d.mayor_hueco() << " de "
+              << d.bloques_libres() << " bloques libres)\n";
+}
+
+void mostrar_fallo(const Disco &d, ResultadoAsig r, long tam, int id, int t)
+{
+    tiempo(t);
+    std::cout << "No se pudo crear el archivo #" << id << " (" << tam / 1024
+              << " KB): ";
+    if (r == ResultadoAsig::Fragmentacion)
+        std::cout << "hay " << d.bloques_libres()
+                  << " bloques libres, pero el mayor hueco contiguo es de "
+                  << d.mayor_hueco() << " bloques (fragmentacion externa)\n";
+    else if (r == ResultadoAsig::IndiceLleno)
+        std::cout << "necesita mas punteros de los que caben en un bloque "
+                     "indice\n";
+    else
+        std::cout << "no hay espacio suficiente (quedan "
+                  << d.bloques_libres() << " bloques libres)\n";
+}
+
 }
 
 bool simulacion_correr(Disco &d, const Config &cfg, Asignador &asig,
@@ -107,8 +170,15 @@ bool simulacion_correr(Disco &d, const Config &cfg, Asignador &asig,
 
             ResultadoAsig r = asig.crear(d, a, tam);
             if (r != ResultadoAsig::Ok) {
-                tiempo(t);
-                std::cout << "No se pudo crear el archivo #" << a.id << "\n";
+                mostrar_fallo(d, r, tam, a.id, t);
+                if (r == ResultadoAsig::Fragmentacion)
+                    st.motivo_fin = MotivoFin::Fragmentacion;
+                else if (r == ResultadoAsig::IndiceLleno)
+                    st.motivo_fin = MotivoFin::IndiceLleno;
+                else
+                    st.motivo_fin = MotivoFin::SinEspacio;
+                registrar_frag(d, st);
+                std::cout << "=== Fin de la simulacion ===\n";
                 return true;
             }
             agregar_archivo(d, st, a);
@@ -118,6 +188,9 @@ bool simulacion_correr(Disco &d, const Config &cfg, Asignador &asig,
         if (t >= 30 && t % 5 == 0) {
             eliminar_archivo(d, asig, st, rng);
             acceder_archivo(d, asig, st, rng);
+            mostrar_frag(d, t);
         }
+
+        registrar_frag(d, st);
     }
 }
