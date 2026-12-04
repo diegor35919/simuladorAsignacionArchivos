@@ -96,6 +96,20 @@ Ejemplo usado en el video de demostración: disco de **10 MB**, bloques de
 | Enlazada | i + 1 | hay que recorrer la cadena desde el primer bloque |
 | Indexada | 2 | bloque índice + bloque de datos |
 
+
+## Estadísticas finales
+
+Al terminar la simulación se muestra:
+
+| Estadística | Qué significa |
+|---|---|
+| Motivo de término | Si se acabó el espacio o si la fragmentación externa impidió crear el archivo (solo en contigua) |
+| Creados / eliminados / en disco | Cantidad de archivos durante toda la simulación |
+| Utilización | Bloques ocupados sobre el total de bloques |
+| Fragmentación externa | `1 - mayor_hueco / bloques_libres`, al terminar, promedio (medida cada segundo) y máxima |
+| Promedio de accesos | Total de accesos a bloques dividido por la cantidad de accesos simulados |
+| Mapa final | `#` = bloque ocupado, `.` = bloque libre |
+
 ## Video de demostración
 
 En preparación.....
